@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Web3 Journey</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050810;
+    --surface: #0b1120;
+    --border: rgba(0, 200, 255, 0.12);
+    --accent: #00c8ff;
+    --accent2: #7b5cfa;
+    --accent3: #00ffa3;
+    --text: #e2eaf5;
+    --muted: #5a6a85;
+    --glow: rgba(0, 200, 255, 0.25);
+    --glow2: rgba(123, 92, 250, 0.2);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  #cursor {
+    position: fixed;
+    width: 12px; height: 12px;
+    background: var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.05s;
+    mix-blend-mode: screen;
+  }
+  #cursor-ring {
+    position: fixed;
+    width: 36px; height: 36px;
+    border: 1px solid rgba(0,200,255,0.5);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: transform 0.15s ease, width 0.2s, height 0.2s, opacity 0.2s;
+  }
+
+  /* Canvas bg */
+  #bg-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  /* Grid overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,200,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,200,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* Layout */
+  main { position: relative; z-index: 2; }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 20px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(180deg, rgba(5,8,16,0.9) 0%, transparent 100%);
+    backdrop-filter: blur(8px);
+  }
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .nav-links { display: flex; gap: 32px; list-style: none; }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--accent); }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 48px;
+    padding-top: 80px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-tag {
+    font-size: 0.68rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.3s forwards;
+  }
+  .hero-tag::before { content: '// '; color: var(--accent2); }
+
+  .hero-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(3rem, 8vw, 7rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    margin-bottom: 32px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.5s forwards;
+  }
+  .hero-title .line1 { display: block; color: var(--text); }
+  .hero-title .line2 {
+    display: block;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    max-width: 520px;
+    font-size: 0.85rem;
+    line-height: 1.8;
+    color: var(--muted);
+    margin-bottom: 48px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.7s forwards;
+  }
+
+  .hero-cta {
+    display: flex;
+    gap: 16px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.9s forwards;
+  }
+  .btn {
+    padding: 12px 28px;
+    border-radius: 4px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: none;
+    transition: all 0.25s;
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    box-shadow: 0 0 24px rgba(0,200,255,0.4);
+  }
+  .btn-primary:hover {
+    background: #fff;
+    box-shadow: 0 0 40px rgba(0,200,255,0.7);
+    transform: translateY(-2px);
+  }
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-outline:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  /* Floating badges */
+  .hero-badges {
+    position: absolute;
+    right: 10%;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    opacity: 0;
+    animation: fadeIn 1s ease 1.2s forwards;
+  }
+  .badge {
+    background: rgba(11,17,32,0.85);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 20px;
+    backdrop-filter: blur(12px);
+    min-width: 200px;
+    animation: float 4s ease-in-out infinite;
+  }
+  .badge:nth-child(2) { animation-delay: 1s; }
+  .badge:nth-child(3) { animation-delay: 2s; }
+  .badge-label {
+    font-size: 0.6rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 6px;
+  }
+  .badge-value {
+    font-size: 0.9rem;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .badge-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent3);
+    margin-right: 6px;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  /* SECTION base */
+  section { padding: 100px 48px; position: relative; }
+  .section-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 12px;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2rem, 4vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 48px;
+  }
+
+  /* ABOUT */
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    align-items: start;
+  }
+  .about-text {
+    font-size: 0.85rem;
+    line-height: 2;
+    color: rgba(226,234,245,0.75);
+  }
+  .about-text p + p { margin-top: 16px; }
+  .about-text .highlight { color: var(--accent); }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    transition: border-color 0.3s, transform 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(0,200,255,0.05) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .stat-card:hover { border-color: rgba(0,200,255,0.4); transform: translateY(-4px); }
+  .stat-card:hover::before { opacity: 1; }
+  .stat-number {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .stat-desc { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  /* PROJECTS / TIMELINE */
+  .projects-list { display: flex; flex-direction: column; gap: 0; }
+  .project-item {
+    display: grid;
+    grid-template-columns: 1fr 3px 1fr;
+    gap: 0 40px;
+    padding: 48px 0;
+    position: relative;
+  }
+  .project-item:last-child .timeline-line { display: none; }
+  .timeline-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    padding-right: 40px;
+    padding-top: 6px;
+  }
+  .timeline-year {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .timeline-status {
+    font-size: 0.65rem;
+    padding: 4px 10px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .status-active { background: rgba(0,255,163,0.1); color: var(--accent3); border: 1px solid rgba(0,255,163,0.3); }
+  .status-completed { background: rgba(0,200,255,0.1); color: var(--accent); border: 1px solid rgba(0,200,255,0.3); }
+  .timeline-spine {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .timeline-dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 16px var(--accent);
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+  .timeline-line {
+    width: 1px;
+    flex: 1;
+    background: linear-gradient(180deg, var(--accent), transparent);
+    min-height: 80px;
+    margin-top: 8px;
+  }
+  .project-content { padding-left: 40px; }
+  .project-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+    background: linear-gradient(90deg, var(--text), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .project-desc {
+    font-size: 0.82rem;
+    line-height: 1.9;
+    color: rgba(226,234,245,0.65);
+    margin-bottom: 20px;
+  }
+  .project-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag {
+    font-size: 0.62rem;
+    padding: 4px 12px;
+    border-radius: 3px;
+    background: rgba(123,92,250,0.1);
+    border: 1px solid rgba(123,92,250,0.3);
+    color: var(--accent2);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  /* SKILLS / STACK */
+  .skills-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 16px;
+  }
+  .skill-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+    text-align: center;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .skill-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transform: scaleX(0);
+    transition: transform 0.3s;
+  }
+  .skill-card:hover { border-color: rgba(0,200,255,0.3); transform: translateY(-4px); }
+  .skill-card:hover::after { transform: scaleX(1); }
+  .skill-icon { font-size: 1.8rem; margin-bottom: 10px; }
+  .skill-name { font-size: 0.72rem; color: var(--text); text-transform: uppercase; letter-spacing: 0.08em; }
+  .skill-cat { font-size: 0.6rem; color: var(--muted); margin-top: 4px; }
+
+  /* CONTACT */
+  .contact-inner {
+    max-width: 600px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .contact-inner .section-title { margin-bottom: 16px; }
+  .contact-sub { font-size: 0.82rem; color: var(--muted); margin-bottom: 40px; line-height: 1.8; }
+  .social-links { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+  .social-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    transition: all 0.25s;
+  }
+  .social-link:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-3px); box-shadow: 0 8px 24px var(--glow); }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 32px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 0 48px;
+  }
+
+  /* Scroll indicator */
+  .scroll-indicator {
+    position: absolute;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    opacity: 0;
+    animation: fadeIn 1s ease 1.5s forwards;
+  }
+  .scroll-indicator span { font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+  .scroll-line {
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(180deg, var(--accent), transparent);
+    animation: scrollPulse 1.5s ease-in-out infinite;
+  }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.7); }
+  }
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+  @keyframes scanline {
+    from { transform: translateY(-100%); }
+    to { transform: translateY(100vh); }
+  }
+
+  /* Scanline effect */
+  body::after {
+    content: '';
+    position: fixed;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(0,200,255,0.08), transparent);
+    z-index: 5;
+    pointer-events: none;
+    animation: scanline 8s linear infinite;
+  }
+
+  /* Reveal on scroll */
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (max-width: 768px) {
+    nav { padding: 16px 24px; }
+    .nav-links { display: none; }
+    section { padding: 60px 24px; }
+    .hero { padding: 0 24px; padding-top: 80px; }
+    .hero-badges { display: none; }
+    .hero-title { font-size: clamp(2.5rem, 10vw, 4rem); }
+    .about-grid { grid-template-columns: 1fr; }
+    .project-item { grid-template-columns: 80px 3px 1fr; gap: 0 20px; }
+    .timeline-side { padding-right: 20px; }
+    .timeline-side .timeline-year, .timeline-side .timeline-status { display: none; }
+    .project-content { padding-left: 20px; }
+    footer { flex-direction: column; gap: 12px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<canvas id="bg-canvas"></canvas>
+
+<nav>
+  <a href="#" class="nav-logo">MaxErrorX</a>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#journey">Journey</a></li>
+    <li><a href="#stack">Stack</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<main>
+  <!-- HERO -->
+  <section class="hero" id="top">
+    <p class="hero-tag">Web3 Explorer & Contributor</p>
+    <h1 class="hero-title">
+      <span class="line1">My Web3</span>
+      <span class="line2">Journey</span>
+    </h1>
+    <p class="hero-sub">
+      Exploring decentralized ecosystems, contributing to open protocols, and building across chains — one block at a time.
+    </p>
+    <div class="hero-cta">
+      <a href="#journey" class="btn btn-primary">View Journey</a>
+      <a href="#contact" class="btn btn-outline">Get in Touch</a>
+    </div>
+
+    <div class="hero-badges">
+      <div class="badge">
+        <div class="badge-label">Current Status</div>
+        <div class="badge-value"><span class="badge-dot"></span>Active Contributor</div>
+      </div>
+      <div class="badge">
+        <div class="badge-label">Latest Project</div>
+        <div class="badge-value">Optimum Protocol</div>
+      </div>
+      <div class="badge">
+        <div class="badge-label">Plume Staking</div>
+        <div class="badge-value">1 Year Completed</div>
+      </div>
+    </div>
+
+    <div class="scroll-indicator">
+      <span>Scroll</span>
+      <div class="scroll-line"></div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ABOUT -->
+  <section id="about">
+    <p class="section-label reveal">// About</p>
+    <h2 class="section-title reveal">Who I Am</h2>
+    <div class="about-grid">
+      <div class="about-text reveal">
+        <p>
+          Last year, I started my journey deeper into Web3 by exploring different ecosystems, communities, and on-chain opportunities. Since then, I've spent most of my time learning, contributing, and understanding how decentralized communities grow.
+        </p>
+        <p>
+          Recently, I started contributing to <span class="highlight">Optimum</span> — the project feels innovative, the community is highly active, and the environment makes contributing genuinely enjoyable. It's one of the few spaces where discussions actually feel alive and engaging.
+        </p>
+        <p>
+          Before that, I spent nearly a year participating in the <span class="highlight">Plume mainnet</span> ecosystem. Overall, the experience was very positive — especially the consistency of the staking rewards and the community activity around the network. The long unstaking lock-up period was one aspect I personally didn't enjoy, but everything else made it worth it.
+        </p>
+        <p>
+          Over time, this journey has become more than just exploring projects for me. It's about learning new technologies, meeting people in the space, and contributing to communities that are building something meaningful.
+        </p>
+      </div>
+      <div class="stats-grid reveal">
+        <div class="stat-card">
+          <div class="stat-number">1+</div>
+          <div class="stat-desc">Years in Web3</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">2+</div>
+          <div class="stat-desc">Active Projects</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">12mo</div>
+          <div class="stat-desc">Plume Mainnet</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">∞</div>
+          <div class="stat-desc">Still Learning</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- JOURNEY / TIMELINE -->
+  <section id="journey">
+    <p class="section-label reveal">// Experience</p>
+    <h2 class="section-title reveal">My Journey</h2>
+    <div class="projects-list">
+
+      <div class="project-item reveal">
+        <div class="timeline-side">
+          <div class="timeline-year">2025 — Now</div>
+          <div class="timeline-status status-active">Active</div>
+        </div>
+        <div class="timeline-spine">
+          <div class="timeline-dot"></div>
+          <div class="timeline-line"></div>
+        </div>
+        <div class="project-content">
+          <h3 class="project-name">Optimum Protocol</h3>
+          <p class="project-desc">
+            Currently contributing to Optimum, a project that stands out for its innovation and the energy of its community. The development discussions are genuinely technical and forward-thinking, and the contributor environment feels collaborative rather than transactional. One of the few communities where showing up every day actually feels rewarding.
+          </p>
+          <div class="project-tags">
+            <span class="tag">Contributor</span>
+            <span class="tag">Community</span>
+            <span class="tag">DeFi</span>
+            <span class="tag">Open Source</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="project-item reveal">
+        <div class="timeline-side">
+          <div class="timeline-year">2024 — 2025</div>
+          <div class="timeline-status status-completed">Completed</div>
+        </div>
+        <div class="timeline-spine">
+          <div class="timeline-dot" style="background: var(--accent3); box-shadow: 0 0 16px var(--accent3);"></div>
+          <div class="timeline-line"></div>
+        </div>
+        <div class="project-content">
+          <h3 class="project-name">Plume Mainnet</h3>
+          <p class="project-desc">
+            Participated in the Plume mainnet ecosystem for a full year. The experience was largely positive — staking rewards were consistent, the community activity was solid, and the real-world asset narrative the team was building felt genuinely differentiated. My main friction was the long unstaking lock-up period, which limited flexibility. Still a meaningful part of my Web3 experience overall.
+          </p>
+          <div class="project-tags">
+            <span class="tag">Staking</span>
+            <span class="tag">RWA</span>
+            <span class="tag">Mainnet</span>
+            <span class="tag">1 Year</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="project-item reveal">
+        <div class="timeline-side">
+          <div class="timeline-year">2023 — 2024</div>
+          <div class="timeline-status status-completed">Completed</div>
+        </div>
+        <div class="timeline-spine">
+          <div class="timeline-dot" style="background: var(--accent2); box-shadow: 0 0 16px var(--accent2);"></div>
+          <div class="timeline-line" style="background: linear-gradient(180deg, var(--accent2), transparent);"></div>
+        </div>
+        <div class="project-content">
+          <h3 class="project-name">Early Exploration</h3>
+          <p class="project-desc">
+            Started going deeper into the Web3 rabbit hole — testnets, airdrops, on-chain activity, and community participation across multiple ecosystems. This phase was less about rewards and more about understanding how decentralized networks actually function, how communities organize, and what makes a project worth contributing to.
+          </p>
+          <div class="project-tags">
+            <span class="tag">Testnets</span>
+            <span class="tag">Research</span>
+            <span class="tag">Multi-chain</span>
+            <span class="tag">Learning</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- STACK -->
+  <section id="stack">
+    <p class="section-label reveal">// Tools & Ecosystems</p>
+    <h2 class="section-title reveal">My Stack</h2>
+    <div class="skills-grid">
+      <div class="skill-card reveal"><div class="skill-icon">⟠</div><div class="skill-name">Ethereum</div><div class="skill-cat">Layer 1</div></div>
+      <div class="skill-card reveal"><div class="skill-icon">🔷</div><div class="skill-name">Optimism</div><div class="skill-cat">Layer 2</div></div>
+      <div class="skill-card reveal"><div class="skill-icon">🌐</div><div class="skill-name">Plume</div><div class="skill-cat">RWA Chain</div></div>
+      <div class="skill-card reveal"><div class="skill-icon">⚡</div><div class="skill-name">Optimum</div><div class="skill-cat">Protocol</div></div>
+      <div class="skill-card reveal"><div class="skill-icon">🔗</div><div class="skill-name">GitHub</div><div class="skill-cat">Contribution</div></div>
+      <div class="skill-card reveal"><div class="skill-icon">🛡️</div><div class="skill-name">Wallets</div><div class="skill-cat">Self-custody</div></div>
+      <div class="skill-card reveal"><div class="skill-icon">📊</div><div class="skill-name">DeFi</div><div class="skill-cat">Protocols</div></div>
+      <div class="skill-card reveal"><div class="skill-icon">🌱</div><div class="skill-name">Community</div><div class="skill-cat">Building</div></div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- CONTACT -->
+  <section id="contact">
+    <div class="contact-inner">
+      <p class="section-label reveal">// Connect</p>
+      <h2 class="section-title reveal">Let's Talk</h2>
+      <p class="contact-sub reveal">
+        Always open to talking about Web3, new projects, or anything interesting happening on-chain. Find me here:
+      </p>
+      <div class="social-links reveal">
+        <a href="https://github.com/maxerrorx" class="social-link" target="_blank">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+          GitHub
+        </a>
+        <a href="https://twitter.com/maxerrorx" class="social-link" target="_blank">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          Twitter / X
+        </a>
+        <a href="https://maxerrorx.github.io/my-web3-journey" class="social-link" target="_blank">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          Website
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>© 2025 MaxErrorX — All rights reserved</span>
+  <span>Built on-chain, designed off-chain.</span>
+</footer>
+
+<script>
+// Custom cursor
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left = mx + 'px';
+  cursor.style.top = my + 'px';
+});
+
+function animRing() {
+  rx += (mx - rx) * 0.12;
+  ry += (my - ry) * 0.12;
+  ring.style.left = rx + 'px';
+  ring.style.top = ry + 'px';
+  requestAnimationFrame(animRing);
+}
+animRing();
+
+document.querySelectorAll('a, button, .stat-card, .skill-card, .badge').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    ring.style.width = '56px';
+    ring.style.height = '56px';
+    ring.style.opacity = '0.5';
+  });
+  el.addEventListener('mouseleave', () => {
+    ring.style.width = '36px';
+    ring.style.height = '36px';
+    ring.style.opacity = '1';
+  });
+});
+
+// Particle canvas
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let W, H, particles = [];
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+class Particle {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random() * W;
+    this.y = Math.random() * H;
+    this.vx = (Math.random() - 0.5) * 0.3;
+    this.vy = (Math.random() - 0.5) * 0.3;
+    this.r = Math.random() * 1.5 + 0.5;
+    this.alpha = Math.random() * 0.5 + 0.1;
+    this.color = Math.random() > 0.5 ? '0,200,255' : '123,92,250';
+  }
+  update() {
+    this.x += this.vx;
+    this.y += this.vy;
+    if (this.x < 0 || this.x > W || this.y < 0 || this.y > H) this.reset();
+  }
+  draw() {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(${this.color},${this.alpha})`;
+    ctx.fill();
+  }
+}
+
+for (let i = 0; i < 120; i++) particles.push(new Particle());
+
+function drawConnections() {
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i + 1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 100) {
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.strokeStyle = `rgba(0,200,255,${0.06 * (1 - dist / 100)})`;
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+  }
+}
+
+function animCanvas() {
+  ctx.clearRect(0, 0, W, H);
+  particles.forEach(p => { p.update(); p.draw(); });
+  drawConnections();
+  requestAnimationFrame(animCanvas);
+}
+animCanvas();
+
+// Scroll reveal
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1 });
+reveals.forEach(el => observer.observe(el));
+
+// Stagger child reveals
+document.querySelectorAll('.stats-grid, .skills-grid, .social-links').forEach(parent => {
+  [...parent.children].forEach((child, i) => {
+    child.style.transitionDelay = `${i * 0.08}s`;
+  });
+});
+</script>
+</body>
+</html>
